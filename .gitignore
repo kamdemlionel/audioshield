@@ -1,0 +1,60 @@
+# Environment variables (sensitive)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+.npm
+.pnpm-store/
+
+# Build output
+frontend/dist/
+frontend/build/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads (runtime data)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ML model weights (large binary files)
+weights/*.pt
+weights/*.pth
+weights/*.ckpt
+weights/*.bin
+weights/*.h5
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Claude Code local settings
+.claude/
