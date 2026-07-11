@@ -5,6 +5,12 @@ weights are found the engine runs in DEMO MODE: it still produces a structured,
 deterministic result so the whole product is explorable end to end, but the
 verdict is explicitly flagged `demo_mode=True` and MUST NOT be treated as a
 validated forensic judgement. We never fabricate accuracy.
+
+Model roster
+------------
+* cnn         — custom SpoofCNN (mel-based, untrained by default)
+* transformer — custom SpoofTransformer (mel-based, untrained by default)
+* aasist      — pre-trained AASIST (raw-waveform, ASVspoof 2019 LA weights)
 """
 from __future__ import annotations
 
@@ -16,9 +22,12 @@ import torch
 
 from ..config import settings
 from . import features as F
-from .architectures import SpoofCNN, SpoofTransformer
+from .architectures import AASIST, SpoofCNN, SpoofTransformer
 
 _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# Models that consume raw waveform rather than a mel spectrogram.
+_RAW_WAVEFORM_MODELS = {"aasist"}
 
 
 def _fixed_mel(log_mel: np.ndarray, target_t: int = 256) -> torch.Tensor:
@@ -33,6 +42,15 @@ def _fixed_mel(log_mel: np.ndarray, target_t: int = 256) -> torch.Tensor:
     return torch.from_numpy(m).float().unsqueeze(0).unsqueeze(0)
 
 
+def _fixed_waveform(y: np.ndarray, nb_samp: int = AASIST.NB_SAMP) -> torch.Tensor:
+    """Pad/crop raw waveform to exactly nb_samp samples, return (1, nb_samp)."""
+    if len(y) < nb_samp:
+        y = np.pad(y, (0, nb_samp - len(y)))
+    else:
+        y = y[:nb_samp]
+    return torch.from_numpy(y).float().unsqueeze(0)
+
+
 class InferenceEngine:
     def __init__(self):
         self.models: dict[str, torch.nn.Module] = {}
@@ -40,6 +58,7 @@ class InferenceEngine:
         self._load()
 
     def _load(self):
+        # --- mel-spectrogram based models (custom, need training) ---
         builders = {
             "cnn": SpoofCNN(n_mels=settings.n_mels),
             "transformer": SpoofTransformer(n_mels=settings.n_mels),
@@ -49,7 +68,7 @@ class InferenceEngine:
             trained = False
             if os.path.exists(weight_path):
                 try:
-                    state = torch.load(weight_path, map_location=_DEVICE)
+                    state = torch.load(weight_path, map_location=_DEVICE, weights_only=True)
                     model.load_state_dict(state)
                     trained = True
                 except Exception as exc:  # corrupt / mismatched checkpoint
@@ -58,23 +77,46 @@ class InferenceEngine:
             self.models[name] = model
             self.trained[name] = trained
 
+        # --- AASIST: pre-trained on ASVspoof 2019 LA (raw waveform) ---
+        aasist_path = os.path.join(settings.model_weights_path, "AASIST.pth")
+        aasist = AASIST()
+        trained = False
+        if os.path.exists(aasist_path):
+            try:
+                state = torch.load(aasist_path, map_location=_DEVICE, weights_only=True)
+                aasist.load_state_dict(state)
+                trained = True
+                print(f"[InferenceEngine] AASIST loaded from {aasist_path}")
+            except Exception as exc:
+                print(f"[InferenceEngine] failed to load AASIST weights: {exc}")
+        aasist.to(_DEVICE).eval()
+        self.models["aasist"] = aasist
+        self.trained["aasist"] = trained
+
     @property
     def demo_mode(self) -> bool:
-        # Demo mode unless every member model has real trained weights.
-        return not all(self.trained.values())
+        # Still report demo mode if the custom models are untrained,
+        # but AASIST being trained is a positive signal.
+        return not self.trained.get("aasist", False) and not all(self.trained.values())
 
     def model_info(self) -> list[dict]:
         meta = {
             "cnn": SpoofCNN.architecture,
             "transformer": SpoofTransformer.architecture,
+            "aasist": AASIST.architecture,
+        }
+        descriptions = {
+            "cnn": "Custom 2D-CNN (untrained — demo mode).",
+            "transformer": "Custom Transformer encoder (untrained — demo mode).",
+            "aasist": "Pre-trained on ASVspoof 2019 LA. EER ~0.83% on LA eval set.",
         }
         return [
             {
                 "name": name,
-                "architecture": meta[name],
+                "architecture": meta.get(name, name),
                 "trained": self.trained[name],
-                "version": "0.1.0",
-                "description": "ASVspoof-style anti-spoofing classifier.",
+                "version": "0.1.0" if name != "aasist" else "1.0.0",
+                "description": descriptions.get(name, "Anti-spoofing classifier."),
             }
             for name in self.models
         ]
@@ -98,6 +140,14 @@ class InferenceEngine:
             logit = model(mel.to(_DEVICE))
             return float(torch.sigmoid(logit).item())
 
+    def _aasist_probability(self, model: AASIST, y: np.ndarray) -> float:
+        """Run AASIST on a raw waveform. Returns P(spoof)."""
+        wav = _fixed_waveform(y).to(_DEVICE)  # (1, 64600)
+        with torch.no_grad():
+            _, logits = model(wav)             # logits: (1, 2)
+            probs = torch.softmax(logits, dim=1)
+            return float(probs[0, 1].item())   # index 1 = spoof class
+
     # ---------------------------------------------------------------
     def analyze(self, audio_path: str) -> dict:
         t0 = time.perf_counter()
@@ -110,14 +160,20 @@ class InferenceEngine:
         for name, model in self.models.items():
             mt0 = time.perf_counter()
             if self.trained[name]:
-                p = self._model_probability(model, mel)
+                if name in _RAW_WAVEFORM_MODELS:
+                    p = self._aasist_probability(model, y)
+                else:
+                    p = self._model_probability(model, mel)
             else:
                 p = self._demo_probability(feats)
             latency = int((time.perf_counter() - mt0) * 1000)
             model_scores.append({"model_name": name, "fake_probability": round(p, 4), "latency_ms": latency})
-            probs.append(p)
+            probs.append((p, self.trained[name]))
 
-        fake_prob = float(np.mean(probs)) if probs else 0.5
+        # Ensemble: prefer trained models — only fall back to demo scores
+        # when no trained model is available at all.
+        trained_probs = [p for p, is_trained in probs if is_trained]
+        fake_prob = float(np.mean(trained_probs)) if trained_probs else float(np.mean([p for p, _ in probs])) if probs else 0.5
         if fake_prob >= 0.6:
             verdict = "fake"
         elif fake_prob <= 0.4:

@@ -10,11 +10,13 @@ import Layout from "../components/Layout";
 import { DemoBanner, VerdictBadge } from "../components/common";
 import ConfidenceRing from "../components/ConfidenceRing";
 import { ScanAPI, Scan } from "../lib/api";
-
-const VERDICT_COLOR: Record<string, string> = { real: "#22c55e", fake: "#ef4444", uncertain: "#f59e0b" };
+import { useTheme } from "../context/ThemeContext";
+import { accentPalette, verdictColor } from "../lib/theme-colors";
 
 export default function Results() {
   const { id } = useParams();
+  const { theme } = useTheme();
+  const p = accentPalette(theme);
   const [scan, setScan] = useState<Scan | null>(null);
   const [err, setErr] = useState("");
 
@@ -26,7 +28,7 @@ export default function Results() {
   if (!scan || !scan.analysis) return <Layout><p className="text-slate-400">Loading results…</p></Layout>;
 
   const a = scan.analysis;
-  const color = VERDICT_COLOR[scan.verdict ?? "uncertain"];
+  const color = verdictColor(theme, scan.verdict);
 
   const radarData = [
     { metric: "Spectral", value: a.forensic_metrics.spectral_consistency * 100 },
@@ -65,7 +67,7 @@ export default function Results() {
           <div className="mt-4"><ConfidenceRing value={a.confidence} label="Confidence" color={color} /></div>
         </div>
         <div className="glass p-6 flex flex-col items-center justify-center">
-          <ConfidenceRing value={a.fake_probability} label="P(AI-generated)" color="#ef4444" />
+          <ConfidenceRing value={a.fake_probability} label="P(AI-generated)" color={p.red} />
         </div>
         <div className="glass p-6">
           <h3 className="font-display font-semibold mb-3">Technical analysis</h3>
@@ -105,9 +107,9 @@ export default function Results() {
           <h3 className="font-display font-semibold mb-4">Forensic fingerprint</h3>
           <ResponsiveContainer width="100%" height={220}>
             <RadarChart data={radarData}>
-              <PolarGrid stroke="rgba(56,189,248,0.15)" />
-              <PolarAngleAxis dataKey="metric" tick={{ fill: "#94a3b8", fontSize: 12 }} />
-              <Radar dataKey="value" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.35} />
+              <PolarGrid stroke="rgb(var(--color-cyber-400) / 0.15)" />
+              <PolarAngleAxis dataKey="metric" tick={{ fill: "rgb(var(--color-slate-400))", fontSize: 12 }} />
+              <Radar dataKey="value" stroke="rgb(var(--color-cyber-500))" fill="rgb(var(--color-cyber-500))" fillOpacity={0.35} />
             </RadarChart>
           </ResponsiveContainer>
         </div>
@@ -119,11 +121,11 @@ export default function Results() {
           <h3 className="font-display font-semibold mb-4">Model comparison · P(fake)</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={modelData} layout="vertical" margin={{ left: 20 }}>
-              <XAxis type="number" domain={[0, 100]} tick={{ fill: "#94a3b8", fontSize: 12 }} />
-              <YAxis type="category" dataKey="name" tick={{ fill: "#cbd5e1", fontSize: 12 }} width={90} />
-              <Tooltip contentStyle={{ background: "#0d1426", border: "1px solid rgba(56,189,248,0.3)", borderRadius: 8 }} />
+              <XAxis type="number" domain={[0, 100]} tick={{ fill: "rgb(var(--color-slate-400))", fontSize: 12 }} />
+              <YAxis type="category" dataKey="name" tick={{ fill: "rgb(var(--color-slate-300))", fontSize: 12 }} width={90} />
+              <Tooltip contentStyle={{ background: "rgb(var(--color-panel))", border: "1px solid rgb(var(--color-cyber-500) / 0.3)", borderRadius: 8 }} />
               <Bar dataKey="fake" radius={[0, 6, 6, 0]}>
-                {modelData.map((d, i) => <Cell key={i} fill={d.fake >= 60 ? "#ef4444" : d.fake <= 40 ? "#22c55e" : "#f59e0b"} />)}
+                {modelData.map((d, i) => <Cell key={i} fill={d.fake >= 60 ? p.red : d.fake <= 40 ? p.green : p.amber} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>

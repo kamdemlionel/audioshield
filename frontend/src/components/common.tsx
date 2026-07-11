@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { AlertTriangle, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { accentPalette } from "../lib/theme-colors";
 
 export function ProtectedRoute({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { user, loading } = useAuth();
@@ -28,10 +30,12 @@ export function DemoBanner() {
 }
 
 export function VerdictBadge({ verdict }: { verdict: string | null }) {
+  const { theme } = useTheme();
+  const p = accentPalette(theme);
   const map: Record<string, { color: string; bg: string; icon: typeof ShieldCheck; text: string }> = {
-    real: { color: "#22c55e", bg: "rgba(34,197,94,0.12)", icon: ShieldCheck, text: "Authentic" },
-    fake: { color: "#ef4444", bg: "rgba(239,68,68,0.12)", icon: ShieldAlert, text: "AI-Generated" },
-    uncertain: { color: "#f59e0b", bg: "rgba(245,158,11,0.12)", icon: ShieldQuestion, text: "Uncertain" },
+    real: { color: p.green, bg: `${p.green}1f`, icon: ShieldCheck, text: "Authentic" },
+    fake: { color: p.red, bg: `${p.red}1f`, icon: ShieldAlert, text: "AI-Generated" },
+    uncertain: { color: p.amber, bg: `${p.amber}1f`, icon: ShieldQuestion, text: "Uncertain" },
   };
   const v = map[verdict ?? "uncertain"] ?? map.uncertain;
   const Icon = v.icon;

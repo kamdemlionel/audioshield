@@ -5,9 +5,13 @@ import Layout from "../components/Layout";
 import { VerdictBadge } from "../components/common";
 import { ScanAPI, Scan } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { accentPalette } from "../lib/theme-colors";
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { theme } = useTheme();
+  const p = accentPalette(theme);
   const [scans, setScans] = useState<Scan[]>([]);
   const [total, setTotal] = useState(0);
 
@@ -19,9 +23,9 @@ export default function Dashboard() {
   const realCount = scans.filter((s) => s.verdict === "real").length;
 
   const cards = [
-    { label: "Total scans", value: total, icon: Activity, color: "#22d3ee" },
-    { label: "Flagged AI-generated", value: fakeCount, icon: ShieldAlert, color: "#ef4444" },
-    { label: "Verified authentic", value: realCount, icon: ShieldCheck, color: "#22c55e" },
+    { label: "Total scans", value: total, icon: Activity, color: p.cyan },
+    { label: "Flagged AI-generated", value: fakeCount, icon: ShieldAlert, color: p.red },
+    { label: "Verified authentic", value: realCount, icon: ShieldCheck, color: p.green },
   ];
 
   return (

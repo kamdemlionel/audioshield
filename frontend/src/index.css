@@ -2,8 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Theme tokens ----
+   Light is the default (:root); .dark on <html> switches to the original
+   cyberpunk palette. Values are "R G B" triplets so Tailwind's
+   rgb(var(--x) / <alpha-value>) can still apply opacity modifiers. */
 :root {
+  color-scheme: light;
+
+  --color-ink: 238 242 248;
+  --color-panel: 255 255 255;
+  --color-fg: 11 18 32;
+  --color-ghost-fg: 21 94 117;
+
+  --color-cyber-200: 21 94 117;
+  --color-cyber-300: 14 116 144;
+  --color-cyber-400: 8 145 178;
+  --color-cyber-500: 14 116 144;
+  --color-cyber-600: 21 94 117;
+
+  --color-signal-real: 22 163 74;
+  --color-signal-fake: 220 38 38;
+  --color-signal-warn: 217 119 6;
+
+  --color-slate-200: 51 65 85;
+  --color-slate-300: 71 85 105;
+  --color-slate-400: 100 116 139;
+  --color-slate-500: 71 85 105;
+  --color-slate-600: 51 65 85;
+}
+
+.dark {
   color-scheme: dark;
+
+  --color-ink: 7 11 22;
+  --color-panel: 13 20 38;
+  --color-fg: 230 237 247;
+  --color-ghost-fg: 207 233 245;
+
+  --color-cyber-200: 165 243 252;
+  --color-cyber-300: 103 232 249;
+  --color-cyber-400: 56 225 255;
+  --color-cyber-500: 34 211 238;
+  --color-cyber-600: 8 145 178;
+
+  --color-signal-real: 34 197 94;
+  --color-signal-fake: 239 68 68;
+  --color-signal-warn: 245 158 11;
+
+  --color-slate-200: 226 232 240;
+  --color-slate-300: 203 213 225;
+  --color-slate-400: 148 163 184;
+  --color-slate-500: 100 116 139;
+  --color-slate-600: 71 85 105;
 }
 
 html, body, #root {
@@ -12,20 +62,21 @@ html, body, #root {
 
 body {
   margin: 0;
-  background: #070b16;
-  color: #e6edf7;
+  background: rgb(var(--color-ink));
+  color: rgb(var(--color-fg));
   font-family: "Chakra Petch", ui-sans-serif, system-ui;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 /* ---- Atmosphere: layered gradient mesh + grid + grain ---- */
 .bg-mesh {
   background:
-    radial-gradient(60rem 60rem at 12% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
-    radial-gradient(50rem 50rem at 110% 10%, rgba(56, 189, 248, 0.12), transparent 55%),
-    radial-gradient(40rem 40rem at 50% 120%, rgba(14, 116, 144, 0.18), transparent 60%),
-    #070b16;
+    radial-gradient(60rem 60rem at 12% -10%, rgb(var(--color-cyber-500) / 0.12), transparent 60%),
+    radial-gradient(50rem 50rem at 110% 10%, rgb(var(--color-cyber-400) / 0.1), transparent 55%),
+    radial-gradient(40rem 40rem at 50% 120%, rgb(var(--color-cyber-600) / 0.14), transparent 60%),
+    rgb(var(--color-ink));
 }
 
 .bg-grid::before {
@@ -33,8 +84,8 @@ body {
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    linear-gradient(rgb(var(--color-cyber-400) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-cyber-400) / 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(circle at 50% 30%, black, transparent 80%);
   pointer-events: none;
@@ -43,8 +94,8 @@ body {
 
 /* ---- Glass panels ---- */
 .glass {
-  background: linear-gradient(180deg, rgba(20, 30, 54, 0.7), rgba(13, 20, 38, 0.55));
-  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: linear-gradient(180deg, rgb(var(--color-panel) / 0.85), rgb(var(--color-panel) / 0.6));
+  border: 1px solid rgb(var(--color-cyber-500) / 0.18);
   backdrop-filter: blur(14px);
   border-radius: 1rem;
 }
@@ -52,13 +103,13 @@ body {
   transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
 }
 .glass-hover:hover {
-  border-color: rgba(56, 189, 248, 0.45);
-  box-shadow: 0 0 40px -10px rgba(34, 211, 238, 0.4);
+  border-color: rgb(var(--color-cyber-500) / 0.45);
+  box-shadow: 0 0 40px -10px rgb(var(--color-cyber-500) / 0.4);
   transform: translateY(-2px);
 }
 
 .text-gradient {
-  background: linear-gradient(120deg, #e6edf7, #38e1ff 60%, #22d3ee);
+  background: linear-gradient(120deg, rgb(var(--color-fg)), rgb(var(--color-cyber-400)) 60%, rgb(var(--color-cyber-500)));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -72,9 +123,9 @@ body {
   50% { transform: translateY(-16px); }
 }
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.5); }
-  70% { box-shadow: 0 0 0 18px rgba(34, 211, 238, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+  0% { box-shadow: 0 0 0 0 rgb(var(--color-cyber-500) / 0.5); }
+  70% { box-shadow: 0 0 0 18px rgb(var(--color-cyber-500) / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--color-cyber-500) / 0); }
 }
 @keyframes scanline {
   0% { transform: translateY(-100%); }
@@ -87,7 +138,7 @@ body {
 .animate-bar { transform-origin: bottom; animation: bar 1.1s ease-in-out infinite; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--color-cyber-400) / 0.3); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 .btn-primary {
@@ -100,10 +151,10 @@ body {
 }
 .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .btn-ghost {
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  color: #cfe9f5;
+  border: 1px solid rgb(var(--color-cyber-500) / 0.35);
+  color: rgb(var(--color-ghost-fg));
   border-radius: 0.7rem;
   padding: 0.7rem 1.4rem;
   transition: background 0.2s, border-color 0.2s;
 }
-.btn-ghost:hover { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.5); }
+.btn-ghost:hover { background: rgb(var(--color-cyber-500) / 0.08); border-color: rgb(var(--color-cyber-500) / 0.6); }

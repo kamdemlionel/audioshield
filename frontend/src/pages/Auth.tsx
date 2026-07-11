@@ -2,14 +2,23 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Sun, Moon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import Background from "../components/Background";
 
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
+  const { theme, toggleTheme } = useTheme();
   return (
     <div className="relative min-h-screen flex items-center justify-center px-4">
       <Background />
+      <button
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        className="btn-ghost grid place-items-center !p-2.5 absolute top-4 right-4 z-20"
+      >
+        {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+      </button>
       <motion.div
         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
         className="glass relative z-10 w-full max-w-md p-8"
@@ -104,3 +113,4 @@ export function Register() {
     </AuthShell>
   );
 }
+

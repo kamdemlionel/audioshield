@@ -1,7 +1,8 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ShieldCheck, LayoutDashboard, Waves, History, Code2, LogOut, Settings } from "lucide-react";
+import { ShieldCheck, LayoutDashboard, Waves, History, Code2, LogOut, Settings, Sun, Moon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import Background from "./Background";
 
 const navItems = [
@@ -13,6 +14,7 @@ const navItems = [
 
 export default function Layout({ children, scanning = false }: { children: ReactNode; scanning?: boolean }) {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const loc = useLocation();
   const nav = useNavigate();
 
@@ -49,6 +51,13 @@ export default function Layout({ children, scanning = false }: { children: React
             </nav>
           )}
           <div className="flex items-center gap-3">
+            <button
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="btn-ghost grid place-items-center !p-2.5"
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             {user ? (
               <>
                 <span className="hidden sm:block text-sm text-slate-400 mono">{user.email}</span>

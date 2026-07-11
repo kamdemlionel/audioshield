@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShieldCheck, Waves, Cpu, FileSearch, Gauge, Lock, ChevronRight } from "lucide-react";
+import { ShieldCheck, Waves, Cpu, FileSearch, Gauge, Lock, ChevronRight, Sun, Moon } from "lucide-react";
 import { useState } from "react";
 import Background from "../components/Background";
+import { useTheme } from "../context/ThemeContext";
 
 const features = [
   { icon: Waves, title: "Waveform & spectral forensics", body: "MFCC, mel-spectrogram and spectral-consistency analysis surface artifacts invisible to the ear." },
@@ -29,6 +30,7 @@ const stats = [
 
 export default function Landing() {
   const [open, setOpen] = useState<number | null>(0);
+  const { theme, toggleTheme } = useTheme();
   return (
     <div className="relative min-h-screen">
       <Background />
@@ -37,7 +39,14 @@ export default function Landing() {
         <div className="flex items-center gap-2 font-display font-semibold text-lg">
           <ShieldCheck className="text-cyber-400" /> <span className="text-gradient">AudioShield</span>
         </div>
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="btn-ghost grid place-items-center !p-2.5"
+          >
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           <Link to="/login" className="btn-ghost !py-2 !px-4 text-sm">Login</Link>
           <Link to="/register" className="btn-primary !py-2 !px-4 text-sm">Get started</Link>
         </div>

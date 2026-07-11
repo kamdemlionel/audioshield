@@ -3,10 +3,14 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend } from "recharts";
 import { Users, Activity, Timer, Zap } from "lucide-react";
 import Layout from "../components/Layout";
 import { AdminAPI } from "../lib/api";
+import { useTheme } from "../context/ThemeContext";
+import { accentPalette } from "../lib/theme-colors";
 
 export default function Admin() {
   const [stats, setStats] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
+  const { theme } = useTheme();
+  const p = accentPalette(theme);
 
   useEffect(() => {
     AdminAPI.stats().then(setStats).catch(() => {});
@@ -16,15 +20,15 @@ export default function Admin() {
   if (!stats) return <Layout><p className="text-slate-400">Loading admin data…</p></Layout>;
 
   const cards = [
-    { label: "Users", value: stats.total_users, icon: Users, color: "#22d3ee" },
-    { label: "Total scans", value: stats.total_scans, icon: Activity, color: "#38e1ff" },
-    { label: "Avg latency", value: `${stats.avg_inference_latency_ms} ms`, icon: Timer, color: "#f59e0b" },
-    { label: "API requests", value: stats.total_api_requests, icon: Zap, color: "#a78bfa" },
+    { label: "Users", value: stats.total_users, icon: Users, color: p.cyan },
+    { label: "Total scans", value: stats.total_scans, icon: Activity, color: p.cyan2 },
+    { label: "Avg latency", value: `${stats.avg_inference_latency_ms} ms`, icon: Timer, color: p.amber },
+    { label: "API requests", value: stats.total_api_requests, icon: Zap, color: p.violet },
   ];
   const pie = [
-    { name: "Authentic", value: stats.scans_by_verdict.real, color: "#22c55e" },
-    { name: "AI-generated", value: stats.scans_by_verdict.fake, color: "#ef4444" },
-    { name: "Uncertain", value: stats.scans_by_verdict.uncertain, color: "#f59e0b" },
+    { name: "Authentic", value: stats.scans_by_verdict.real, color: p.green },
+    { name: "AI-generated", value: stats.scans_by_verdict.fake, color: p.red },
+    { name: "Uncertain", value: stats.scans_by_verdict.uncertain, color: p.amber },
   ];
 
   return (
